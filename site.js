@@ -110,12 +110,14 @@ $$('.reel video').forEach(v=>v.addEventListener('play',()=>$$('.reel video').for
 
 // =====================================================================
 // QUOTE FORMS
-// To have requests delivered straight to your inbox with one click,
-// create a free access key at https://web3forms.com (enter the email
-// that should receive leads) and paste it between the quotes below.
-// Until a key is set, visitors finish by tapping "Send as Text"/"Email".
+// Submissions are emailed by FormSubmit (https://formsubmit.co) to the
+// address in formsubmitTo. The FIRST submission triggers an "Activate Form"
+// email to that inbox: click it once to switch delivery on.
+// After activating, FormSubmit sends a random alias string; you may paste it
+// in place of the email below so the address isn't visible in this file.
+// If sending ever fails, visitors can still finish by text or email.
 // =====================================================================
-const QUOTE_CONFIG={web3formsKey:'', to:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
+const QUOTE_CONFIG={formsubmitTo:'contact@shorethingholidayandpermanentlights.com', to:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
 
 const svcOf=el=>el&&(el.dataset.service||el.closest('[data-service]')?.dataset.service);
 function setService(form,value){if(!value)return;const r=[...form.querySelectorAll('input[name="service"]')].find(i=>i.value===value);if(r)r.checked=true;}
@@ -144,29 +146,45 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 $$('form.qform').forEach(form=>{
   const wrap=form.closest('.qwrap'),done=wrap.querySelector('.qdone'),btn=form.querySelector('.qsubmit');
-  ['name','phone'].forEach(n=>form.elements[n].addEventListener('input',()=>form.elements[n].classList.remove('bad')));
+  const REQUIRED=['name','phone','email','address'];
+  REQUIRED.forEach(n=>form.elements[n].addEventListener('input',()=>form.elements[n].classList.remove('bad')));
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const v=n=>(form.elements[n]?.value||'').trim();
-    const name=v('name'),phone=v('phone');
-    const badName=!name,badPhone=phone.replace(/\D/g,'').length<10;
-    form.elements.name.classList.toggle('bad',badName);form.elements.phone.classList.toggle('bad',badPhone);
-    if(badName||badPhone){(badName?form.elements.name:form.elements.phone).focus();toast(badName?'Please add your name':'Please add a valid phone number');return;}
+    const name=v('name'),phone=v('phone'),email=v('email'),address=v('address');
+    const checks={
+      name:[!name,'Please add your name'],
+      phone:[phone.replace(/\D/g,'').length<10,'Please add a valid phone number'],
+      email:[!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email),'Please add a valid email address'],
+      address:[address.length<6,'Please add your property address so we can measure your rooflines']
+    };
+    let firstBad=null;
+    REQUIRED.forEach(n=>{const bad=checks[n][0];form.elements[n].classList.toggle('bad',bad);if(bad&&!firstBad)firstBad=n;});
+    if(firstBad){form.elements[firstBad].focus();toast(checks[firstBad][1]);return;}
     const service=form.querySelector('input[name="service"]:checked')?.value||'Not specified';
-    const details={Service:service,Name:name,Phone:phone,'Address / ZIP':v('address'),Email:v('email'),'Property type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
+    const details={Service:service,Name:name,Phone:phone,Email:email,'Property address':address,'Property type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
     const lines=Object.entries(details).filter(([k,x])=>x&&k!=='Page').map(([k,x])=>k+': '+x);
     const message="Hi Shore Thing! I'd like a free quote.\n"+lines.join('\n');
-    track(service);
     let sent=false;
-    if(QUOTE_CONFIG.web3formsKey){
+    if(v('_honey')){sent=true;}  // spam bot filled the hidden field: pretend success, send nothing
+    else if(QUOTE_CONFIG.formsubmitTo){
       btn.disabled=true;btn.textContent='Sending…';
+      const payload=Object.assign({},details,{
+        'Map (measure rooflines)':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),
+        _subject:'New quote request: '+service+' – '+name,
+        _replyto:email,
+        _template:'table',
+        _captcha:'false'
+      });
+      Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
       try{
-        const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-          body:JSON.stringify(Object.assign({access_key:QUOTE_CONFIG.web3formsKey,subject:'New quote request: '+service+' – '+name,from_name:'Shore Thing Website'},details))});
-        sent=(await r.json()).success===true;
+        const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
+        const j=await r.json();
+        sent=r.ok&&String(j.success)==='true';
       }catch(_){sent=false;}
       btn.disabled=false;btn.textContent='Get My Free Quote';
     }
+    if(sent)track(service);
     const first=esc(name.split(' ')[0]);
     if(sent){
       done.innerHTML='<div class="qok">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phone)+'</b> with your free quote.</p>'+
