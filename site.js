@@ -108,33 +108,79 @@ if(sw){const imgs=[...sw.querySelectorAll('img')],label=$('#swLabel'),box=$('#pr
 // one video at a time
 $$('.reel video').forEach(v=>v.addEventListener('play',()=>$$('.reel video').forEach(o=>{if(o!==v)o.pause();})));
 
-// service links preselect the quote form
-const svc=$('#serviceSelect');
-if(svc)$$('[data-service]').forEach(a=>a.addEventListener('click',()=>{svc.value=a.dataset.service;}));
+// =====================================================================
+// QUOTE FORMS
+// To have requests delivered straight to your inbox with one click,
+// create a free access key at https://web3forms.com (enter the email
+// that should receive leads) and paste it between the quotes below.
+// Until a key is set, visitors finish by tapping "Send as Text"/"Email".
+// =====================================================================
+const QUOTE_CONFIG={web3formsKey:'', to:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
 
-// ---------- quote form ----------
-const form=$('#quoteForm'),sent=$('#sent');
-if(form&&sent){
-  let message='';
-  form.addEventListener('submit',e=>{
-    e.preventDefault();let ok=true;
-    ['name','phone'].forEach(n=>{const el=form[n];const bad=!el.value.trim();el.classList.toggle('bad',bad);if(bad&&ok){el.focus();ok=false;}});
-    if(!ok){toast('Please add your name and phone');return;}
-    message=`Hi Shore Thing! I'd like a free quote.\nName: ${form.name.value.trim()}\nPhone: ${form.phone.value.trim()}`+
-      (form.address.value.trim()?`\nAddress: ${form.address.value.trim()}`:'')+
-      `\nInterested in: ${form.service.value}\nProperty: ${form.type.value}`+
-      (form.notes.value.trim()?`\nNotes: ${form.notes.value.trim()}`:'');
-    $('#sentText').textContent=message;
-    const sep=/iPhone|iPad|Mac/i.test(navigator.userAgent)?'&':'?';
-    $('#smsLink').href='sms:+18582554192'+sep+'body='+encodeURIComponent(message);
-    $('#mailLink').href='mailto:contact@shorethingholidayandpermanentlights.com?subject='+encodeURIComponent('Free quote request – '+form.name.value.trim())+'&body='+encodeURIComponent(message);
-    form.style.display='none';sent.style.display='block';sent.focus();
+const svcOf=el=>el&&(el.dataset.service||el.closest('[data-service]')?.dataset.service);
+function setService(form,value){if(!value)return;const r=[...form.querySelectorAll('input[name="service"]')].find(i=>i.value===value);if(r)r.checked=true;}
+const pageService=document.body.dataset.service;
+$$('form.qform').forEach(f=>setService(f,pageService));
+
+// pop-up quote form: every "#quote" link or [data-quote] button opens it
+const modal=$('#quoteModal');
+if(modal){
+  const mform=modal.querySelector('form.qform');
+  const open=svc=>{setService(mform,svc||pageService);modal.showModal();setTimeout(()=>mform.elements.name.focus(),60);};
+  modal.querySelector('.qm-close').addEventListener('click',()=>modal.close());
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href$="#quote"],[data-quote]');
+    if(!a||a.closest('.qmodal'))return;
+    e.preventDefault();
+    if(navLinks)navLinks.classList.remove('open');
+    open(svcOf(a));
   });
-  ['name','phone'].forEach(n=>form[n].addEventListener('input',()=>form[n].classList.remove('bad')));
-  $('#editBtn').addEventListener('click',()=>{sent.style.display='none';form.style.display='grid';form.name.focus();});
-  $('#copyBtn').addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText(message);toast('Copied! Paste it into a text to (858) 255-4192');}
-    catch(_){const r=document.createRange();r.selectNodeContents($('#sentText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected — press Ctrl/Cmd+C to copy');}
-  });
+  window.stOpenQuote=open;
 }
+
+function track(svc){try{(window.dataLayer=window.dataLayer||[]).push({event:'quote_submit',service:svc});if(window.gtag)gtag('event','generate_lead',{service:svc});if(window.fbq)fbq('track','Lead');}catch(_){}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+$$('form.qform').forEach(form=>{
+  const wrap=form.closest('.qwrap'),done=wrap.querySelector('.qdone'),btn=form.querySelector('.qsubmit');
+  ['name','phone'].forEach(n=>form.elements[n].addEventListener('input',()=>form.elements[n].classList.remove('bad')));
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const v=n=>(form.elements[n]?.value||'').trim();
+    const name=v('name'),phone=v('phone');
+    const badName=!name,badPhone=phone.replace(/\D/g,'').length<10;
+    form.elements.name.classList.toggle('bad',badName);form.elements.phone.classList.toggle('bad',badPhone);
+    if(badName||badPhone){(badName?form.elements.name:form.elements.phone).focus();toast(badName?'Please add your name':'Please add a valid phone number');return;}
+    const service=form.querySelector('input[name="service"]:checked')?.value||'Not specified';
+    const details={Service:service,Name:name,Phone:phone,'Address / ZIP':v('address'),Email:v('email'),'Property type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
+    const lines=Object.entries(details).filter(([k,x])=>x&&k!=='Page').map(([k,x])=>k+': '+x);
+    const message="Hi Shore Thing! I'd like a free quote.\n"+lines.join('\n');
+    track(service);
+    let sent=false;
+    if(QUOTE_CONFIG.web3formsKey){
+      btn.disabled=true;btn.textContent='Sending…';
+      try{
+        const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+          body:JSON.stringify(Object.assign({access_key:QUOTE_CONFIG.web3formsKey,subject:'New quote request: '+service+' – '+name,from_name:'Shore Thing Website'},details))});
+        sent=(await r.json()).success===true;
+      }catch(_){sent=false;}
+      btn.disabled=false;btn.textContent='Get My Free Quote';
+    }
+    const first=esc(name.split(' ')[0]);
+    if(sent){
+      done.innerHTML='<div class="qok">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phone)+'</b> with your free quote.</p>'+
+        '<p class="qnext">Want to speed things up? Text us a photo of the front of your home.</p><div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+'">Text a Photo</a><a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Now</a></div>';
+    }else{
+      const sep=/iPhone|iPad|Mac/i.test(navigator.userAgent)?'&':'?';
+      done.innerHTML='<h3>Last step, '+first+': send it to us</h3><p>Tap below and your request is ready to go. Just hit send.</p><pre>'+esc(message)+'</pre>'+
+        '<div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+sep+'body='+encodeURIComponent(message)+'">Send as Text</a>'+
+        '<a class="btn btn-ghost" href="mailto:'+QUOTE_CONFIG.to+'?subject='+encodeURIComponent('Free quote request – '+name)+'&body='+encodeURIComponent(message)+'">Send by Email</a>'+
+        '<a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Instead</a></div>';
+    }
+    done.insertAdjacentHTML('beforeend','<button type="button" class="linkbtn qedit">← Edit my request</button>');
+    form.hidden=true;done.hidden=false;done.focus();
+    done.querySelector('.qedit').addEventListener('click',()=>{done.hidden=true;form.hidden=false;form.elements.name.focus();});
+  });
+});
 })();

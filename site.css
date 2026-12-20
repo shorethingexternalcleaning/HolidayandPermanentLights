@@ -594,3 +594,73 @@ body.inner .svc-hero{margin-top:-86px}
   .nav-links a::after{display:none}
 }
 .tpath .svc-tag{align-self:flex-start;white-space:nowrap}
+
+/* ==========================================================
+   Conversion: quick-quote card, chips, modal
+   ========================================================== */
+.qcard{background:rgba(16,20,30,.92);backdrop-filter:blur(14px);border:1px solid var(--line-2);border-top:3px solid var(--gold);border-radius:var(--r);padding:30px 30px 22px;box-shadow:0 30px 80px rgba(0,0,0,.45);color:var(--text)}
+.qcard-kicker{display:flex;align-items:center;gap:10px;font-size:.64rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.qdot{width:8px;height:8px;border-radius:50%;background:#5bd68a;box-shadow:0 0 0 4px rgba(91,214,138,.18);animation:qpulse 2s infinite}
+@keyframes qpulse{50%{box-shadow:0 0 0 8px rgba(91,214,138,0)}}
+.qcard-title{font-size:clamp(1.7rem,2.6vw,2.2rem);margin-bottom:6px;line-height:1.1}
+.qcard-sub{color:var(--muted);font-size:.9rem;margin-bottom:20px}
+.qcard-sub a{color:var(--gold-2)}
+.qcard-foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:.74rem;color:var(--muted);text-align:center}
+.qcard-foot .stars-row{font-size:.72rem}
+.qform{display:grid;gap:16px}
+.qform[hidden]{display:none}
+.qsvc{border:0;padding:0;margin:0}
+.qsvc legend{font-size:.64rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.qchips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qchip{display:block;cursor:pointer;letter-spacing:0;text-transform:none}
+.qchip input{position:absolute;opacity:0;pointer-events:none}
+.qchip span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:10px 8px;border:1px solid var(--line-2);border-radius:var(--r);font-size:.84rem;font-weight:600;color:var(--text);transition:border-color .2s,background .2s,color .2s}
+.qchip:hover span{border-color:rgba(200,169,106,.6)}
+.qchip input:checked+span{border-color:var(--gold);background:rgba(200,169,106,.14);color:var(--gold-2)}
+.qchip input:focus-visible+span{outline:1px solid var(--gold);outline-offset:2px}
+.qform .row{gap:14px}
+.qform input,.qform select,.qform textarea{padding:9px 0}
+.qform input::placeholder,.qform textarea::placeholder{color:#626876}
+.qmore summary{font-family:var(--sans);font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:2px 0;justify-content:flex-start;gap:10px}
+.qmore summary::after{width:7px;height:7px}
+.qmore{border:0}
+.qmore-body{display:grid;gap:16px;padding-top:12px}
+.qsubmit{width:100%;padding:18px;font-size:.8rem}
+.qsubmit::after{content:"→";font-size:1rem;letter-spacing:0}
+.qsubmit[disabled]{opacity:.7;cursor:wait}
+.qfine{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;font-size:.7rem;color:var(--muted);margin-top:-4px}
+.qfine span::before{content:"✓ ";color:var(--gold)}
+.qdone{text-align:center;padding:10px 0}
+.qdone h3{margin-bottom:10px}
+.qdone p{color:var(--muted);margin-bottom:14px}
+.qdone .cta-row{justify-content:center}
+.qdone pre{white-space:pre-wrap;text-align:left;font:inherit;font-size:.84rem;color:var(--muted);border:1px solid var(--line);padding:14px;margin:0 0 16px}
+.qok{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;color:#17130a;background:var(--gold)}
+.qnext{font-size:.9rem}
+@media (max-width:420px){.qcard{padding:24px 18px 18px}.qform .row{grid-template-columns:1fr 1fr}.qchip span{font-size:.78rem;min-height:44px}}
+
+/* hero layouts with quote card */
+.hero-grid{display:grid;grid-template-columns:1.15fr minmax(340px,.85fr);gap:56px;align-items:end;padding-bottom:56px}
+.hero-grid .phero-inner{padding-bottom:0}
+.phero .hero-grid .qcard,.svc-hero .qcard{align-self:end}
+@media (max-width:1060px){.hero-grid{grid-template-columns:1fr;gap:36px}.hero-grid .qcard{max-width:560px}}
+.svc-hero .hero-grid{padding-bottom:0}
+.area-hero .qcard{background:var(--panel)}
+
+/* modal */
+dialog.qmodal{width:min(540px,94vw);max-height:94vh;overflow:auto;margin:auto;padding:34px 32px 24px;border:1px solid var(--line-2);border-top:3px solid var(--gold);border-radius:var(--r);background:var(--panel);color:var(--text);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+dialog.qmodal::backdrop{background:rgba(4,5,8,.78);backdrop-filter:blur(4px)}
+dialog.qmodal[open]{animation:qin .28s var(--ease)}
+@keyframes qin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.qm-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:transparent;color:var(--text);cursor:pointer;font-size:1rem}
+.qm-close:hover{border-color:var(--gold)}
+@media (max-width:520px){dialog.qmodal{padding:28px 18px 18px;width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}}
+
+/* mobile bar: Call · Text · Free Quote */
+@media (max-width:640px){.callbar{grid-template-columns:1fr 1fr 1.6fr}}
+
+/* quote section */
+.quote .qcard{background:var(--panel);box-shadow:none}
+.urgency{display:flex;gap:12px;align-items:flex-start;margin-top:28px;padding:16px 18px;border:1px solid rgba(211,106,94,.4);background:rgba(211,106,94,.07);border-radius:var(--r);font-size:.92rem;color:#e9d6d2}
+.urgency b{color:#fff}
+.qm-close{display:grid;place-items:center}
