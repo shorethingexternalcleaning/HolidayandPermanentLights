@@ -706,3 +706,31 @@ body.inner .svc-hero.no-img{margin-top:-86px}
 .qfail{padding:12px 14px;border:1px solid rgba(224,119,108,.5);background:rgba(224,119,108,.1);border-radius:var(--r);font-size:.86rem;line-height:1.5;color:#f3d3cf}
 .qfail b{color:#fff}
 .qfail a{color:var(--gold-2)}
+
+/* ---------- SMS consent (A2P 10DLC) ---------- */
+.qconsent{display:grid;gap:10px;margin:2px 0 4px}
+.qform .qcheck{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:start;font-size:.7rem;line-height:1.5;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted);cursor:pointer}
+.qform .qcheck input{width:16px;height:16px;margin:2px 0 0;padding:0;accent-color:var(--gold);border:0;cursor:pointer}
+.qlegal{font-size:.68rem;line-height:1.5;color:var(--muted);text-align:center;margin:-2px 0 0}
+.qlegal a,.copy-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.qlegal a:hover,.copy-legal a:hover{color:var(--gold)}
+.copy-legal{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+
+/* ---------- legal pages ---------- */
+.legal-hero{background:var(--bg);color:#f4efe6;padding:170px 0 64px;border-bottom:1px solid var(--line)}
+.legal-hero h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1.05;margin:.2em 0 .3em}
+.legal-meta{color:var(--muted);font-size:.85rem;margin:0}
+.legal{background:#f7f3ec;color:#1d2230;padding:64px 0 96px}
+.legal-body{max-width:780px;font-size:1rem;line-height:1.75}
+.legal-body h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.7rem;line-height:1.2;margin:2.2em 0 .5em;color:#11151f;scroll-margin-top:110px}
+.legal-body p,.legal-body ul{margin:0 0 1.1em}
+.legal-body ul{padding-left:1.2em}
+.legal-body li{margin:.35em 0}
+.legal-body a{color:#8a6a2b;text-decoration:underline;text-underline-offset:2px}
+.legal-toc{background:#fff;border:1px solid #e6dfd2;border-radius:10px;padding:18px 24px;margin:28px 0 8px}
+.legal-toc ol{margin:0;padding-left:1.2em;columns:2;column-gap:32px}
+.legal-toc li{margin:.25em 0;break-inside:avoid}
+.legal-callout{background:#fff;border-left:3px solid #b8954f;border-radius:0 10px 10px 0;padding:18px 22px;margin:0 0 1.2em}
+.legal-callout p:last-child{margin-bottom:0}
+.legal-contact{font-style:normal;background:#fff;border:1px solid #e6dfd2;border-radius:10px;padding:18px 22px;line-height:1.8}
+@media(max-width:640px){.legal-toc ol{columns:1}.legal-hero{padding:130px 0 44px}}

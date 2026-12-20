@@ -181,6 +181,17 @@ $$('form.qform').forEach(form=>{
     const phoneOut=fmtPhone(phone);
     const service=form.querySelector('input[name="service"]:checked')?.value||'Not specified';
     const details={Service:service,Name:name,Phone:phoneOut,Email:email,'Property Address':address,'Property Type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
+    // SMS consent record (A2P 10DLC): both boxes optional and unchecked by default
+    const ck=n=>form.elements[n]?.checked;
+    const lab=n=>(form.elements[n]?.closest('label')?.textContent||'').replace(/\s+/g,' ').trim();
+    Object.assign(details,{
+      'SMS Consent - Customer Care':ck('sms_care')?'YES':'No',
+      'SMS Consent - Marketing':ck('sms_marketing')?'YES':'No',
+      'Consent Timestamp':new Date().toISOString()+' ('+new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'})+' Pacific)',
+      'Consent Page':location.href.split('#')[0]
+    });
+    if(ck('sms_care'))details['Customer Care Consent Text']=lab('sms_care');
+    if(ck('sms_marketing'))details['Marketing Consent Text']=lab('sms_marketing');
     form.querySelector('.qfail')?.remove();
     let sent=false;
     if(v('_honey')){sent=true;}  // spam bot filled the hidden field: pretend success, send nothing
