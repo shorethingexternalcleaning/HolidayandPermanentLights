@@ -128,7 +128,11 @@ $$('form.qform').forEach(f=>setService(f,pageService));
 const modal=$('#quoteModal');
 if(modal){
   const mform=modal.querySelector('form.qform');
-  const open=svc=>{setService(mform,svc||pageService);modal.showModal();setTimeout(()=>mform.elements.name.focus(),60);};
+  const open=svc=>{
+    if(mform.dataset.sent==='1')mform._reset();          // fresh form if the last request already went through
+    setService(mform,svc||pageService);modal.showModal();
+    if(!mform.hidden)setTimeout(()=>mform.elements.name.focus(),60);
+  };
   modal.querySelector('.qm-close').addEventListener('click',()=>modal.close());
   modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
   document.addEventListener('click',e=>{
@@ -144,12 +148,24 @@ if(modal){
 function track(svc){try{(window.dataLayer=window.dataLayer||[]).push({event:'quote_submit',service:svc});if(window.gtag)gtag('event','generate_lead',{service:svc});if(window.fbq)fbq('track','Lead');}catch(_){}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+// US phone auto-format: 8585550123 -> (858) 555-0123
+function fmtPhone(x){const d=x.replace(/\D/g,'').replace(/^1(?=\d{10})/,'').slice(0,10);
+  if(d.length<4)return d;if(d.length<7)return '('+d.slice(0,3)+') '+d.slice(3);return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6);}
+
 $$('form.qform').forEach(form=>{
   const wrap=form.closest('.qwrap'),done=wrap.querySelector('.qdone'),btn=form.querySelector('.qsubmit');
   const REQUIRED=['name','phone','email','address'];
-  REQUIRED.forEach(n=>form.elements[n].addEventListener('input',()=>form.elements[n].classList.remove('bad')));
+  const clearErr=el=>{el.classList.remove('bad');el.removeAttribute('aria-invalid');el.closest('label')?.querySelector('.qerr')?.remove();};
+  const setErr=(el,msg)=>{el.classList.add('bad');el.setAttribute('aria-invalid','true');const l=el.closest('label');if(l&&!l.querySelector('.qerr'))l.insertAdjacentHTML('beforeend','<span class="qerr" role="alert">'+msg+'</span>');};
+  REQUIRED.forEach(n=>form.elements[n].addEventListener('input',()=>clearErr(form.elements[n])));
+  const ph=form.elements.phone;
+  ph.addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('delete'))return;const f=fmtPhone(ph.value);if(/\d/.test(ph.value)&&!/[a-z]/i.test(ph.value))ph.value=f;});
+  ph.addEventListener('blur',()=>{if(ph.value.replace(/\D/g,'').length>=10)ph.value=fmtPhone(ph.value);});
+  const showForm=()=>{done.hidden=true;form.hidden=false;form.elements.name.focus();};
+  form._reset=()=>{form.reset();delete form.dataset.sent;REQUIRED.forEach(n=>clearErr(form.elements[n]));done.hidden=true;form.hidden=false;};
   form.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(form.dataset.busy==='1')return;                       // no double submissions
     const v=n=>(form.elements[n]?.value||'').trim();
     const name=v('name'),phone=v('phone'),email=v('email'),address=v('address');
     const checks={
@@ -159,46 +175,57 @@ $$('form.qform').forEach(form=>{
       address:[address.length<6,'Please add your property address so we can measure your rooflines']
     };
     let firstBad=null;
-    REQUIRED.forEach(n=>{const bad=checks[n][0];form.elements[n].classList.toggle('bad',bad);if(bad&&!firstBad)firstBad=n;});
-    if(firstBad){form.elements[firstBad].focus();toast(checks[firstBad][1]);return;}
+    const short={name:'Please enter your name',phone:'Please enter a 10-digit phone number',email:'Please enter a valid email',address:'Please enter your property address'};
+    REQUIRED.forEach(n=>{const el=form.elements[n];clearErr(el);if(checks[n][0]){setErr(el,short[n]);if(!firstBad)firstBad=n;}});
+    if(firstBad){form.elements[firstBad].focus();return;}
+    const phoneOut=fmtPhone(phone);
     const service=form.querySelector('input[name="service"]:checked')?.value||'Not specified';
-    const details={Service:service,Name:name,Phone:phone,Email:email,'Property address':address,'Property type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
+    const details={Service:service,Name:name,Phone:phoneOut,Email:email,'Property Address':address,'Property Type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
     const lines=Object.entries(details).filter(([k,x])=>x&&k!=='Page').map(([k,x])=>k+': '+x);
     const message="Hi Shore Thing! I'd like a free quote.\n"+lines.join('\n');
     let sent=false;
     if(v('_honey')){sent=true;}  // spam bot filled the hidden field: pretend success, send nothing
     else if(QUOTE_CONFIG.formsubmitTo){
-      btn.disabled=true;btn.textContent='Sending…';
+      form.dataset.busy='1';btn.disabled=true;btn.classList.add('is-sending');btn.textContent='Sending your request…';
       const payload=Object.assign({},details,{
-        'Map (measure rooflines)':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),
+        'Google Maps Link':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),
         _subject:'New quote request: '+service+' – '+name,
         _replyto:email,
         _template:'table',
         _captcha:'false'
       });
       Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
+      const ctrl='AbortController' in window?new AbortController():null;
+      const timer=setTimeout(()=>ctrl&&ctrl.abort(),15000);   // never leave visitors stuck on "Sending"
       try{
-        const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
+        const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:ctrl?ctrl.signal:undefined});
         const j=await r.json();
         sent=r.ok&&String(j.success)==='true';
       }catch(_){sent=false;}
-      btn.disabled=false;btn.textContent='Get My Free Quote';
+      clearTimeout(timer);
+      delete form.dataset.busy;btn.disabled=false;btn.classList.remove('is-sending');btn.textContent='Get My Free Quote';
     }
     if(sent)track(service);
     const first=esc(name.split(' ')[0]);
     if(sent){
-      done.innerHTML='<div class="qok">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phone)+'</b> with your free quote.</p>'+
-        '<p class="qnext">Want to speed things up? Text us a photo of the front of your home.</p><div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+'">Text a Photo</a><a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Now</a></div>';
+      form.dataset.sent='1';
+      done.innerHTML='<div class="qok" aria-hidden="true">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phoneOut)+'</b> with your free quote.</p>'+
+        '<p class="qnext">Want to speed things up? Text us a photo of the front of your home.</p><div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+'">Text a Photo</a><a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Now</a></div>'+
+        '<button type="button" class="linkbtn qagain">Submit another request</button>';
     }else{
       const sep=/iPhone|iPad|Mac/i.test(navigator.userAgent)?'&':'?';
       done.innerHTML='<h3>Last step, '+first+': send it to us</h3><p>Tap below and your request is ready to go. Just hit send.</p><pre>'+esc(message)+'</pre>'+
         '<div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+sep+'body='+encodeURIComponent(message)+'">Send as Text</a>'+
         '<a class="btn btn-ghost" href="mailto:'+QUOTE_CONFIG.to+'?subject='+encodeURIComponent('Free quote request – '+name)+'&body='+encodeURIComponent(message)+'">Send by Email</a>'+
-        '<a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Instead</a></div>';
+        '<a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Instead</a></div>'+
+        '<button type="button" class="linkbtn qedit">← Edit my request</button>';
     }
-    done.insertAdjacentHTML('beforeend','<button type="button" class="linkbtn qedit">← Edit my request</button>');
-    form.hidden=true;done.hidden=false;done.focus();
-    done.querySelector('.qedit').addEventListener('click',()=>{done.hidden=true;form.hidden=false;form.elements.name.focus();});
+    form.hidden=true;done.hidden=false;
+    done.focus({preventScroll:true});
+    const box=done.getBoundingClientRect();
+    if(!form.closest('dialog')&&(box.top<70||box.top>innerHeight-120))done.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+    done.querySelector('.qedit')?.addEventListener('click',showForm);
+    done.querySelector('.qagain')?.addEventListener('click',()=>{form._reset();form.elements.name.focus();});
   });
 });
 })();

@@ -681,3 +681,25 @@ dialog.qmodal[open]{animation:qin .28s var(--ease)}
 .qwhy{display:flex;gap:8px;align-items:flex-start;font-size:.76rem;line-height:1.5;color:var(--muted);margin-top:-6px}
 .qwhy svg{flex:none;margin-top:2px;color:var(--gold)}
 .qhp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+
+/* form polish */
+html:has(dialog.qmodal[open]){overflow:hidden}
+.qsubmit.is-sending{cursor:wait;opacity:.85}
+.qsubmit.is-sending::after{content:"";width:14px;height:14px;border:2px solid rgba(23,19,10,.35);border-top-color:#17130a;border-radius:50%;animation:qspin .7s linear infinite}
+@keyframes qspin{to{transform:rotate(360deg)}}
+.qform input.bad,.qform input[aria-invalid="true"]{border-bottom-color:#e0776c;box-shadow:0 1px 0 #e0776c}
+.qdone .linkbtn{display:block;margin:16px auto 0}
+.qdone:focus{outline:none}
+.qform input.bad,.qform input[aria-invalid="true"]{border-bottom:2px solid #e0776c!important;box-shadow:none}
+.qerr{display:block;margin-top:2px;font-size:.74rem;font-weight:600;letter-spacing:0;text-transform:none;color:#f0958b}
+.qform input.bad,.qform input[aria-invalid="true"]{transition:none}
+.qform .row{align-items:start}
+.qform label{align-content:start}
+
+/* Govee: photo-free treatments */
+.svc-hero.no-img{min-height:auto;padding:190px 0 110px;background:radial-gradient(900px 520px at 85% 10%,rgba(169,155,255,.16),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(200,169,106,.08),transparent 70%),var(--bg)}
+.svc-hero.no-img::after{display:none}
+body.inner .svc-hero.no-img{margin-top:-86px}
+.tpath.no-img{background:radial-gradient(600px 420px at 80% 0%,rgba(169,155,255,.22),transparent 70%),linear-gradient(180deg,#171a2b 0%,#0e1019 100%);border:1px solid var(--line);border-top:3px solid var(--gov)}
+.tpath.no-img::after{display:none}
+@media (max-width:760px){.svc-hero.no-img{padding:150px 0 70px}}
