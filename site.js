@@ -115,9 +115,10 @@ $$('.reel video').forEach(v=>v.addEventListener('play',()=>$$('.reel video').for
 // email to that inbox: click it once to switch delivery on.
 // After activating, FormSubmit sends a random alias string; you may paste it
 // in place of the email below so the address isn't visible in this file.
-// If sending ever fails, visitors can still finish by text or email.
+// If a send fails, the form retries once automatically, then shows
+// a short message with a Try Again button (nothing they typed is lost).
 // =====================================================================
-const QUOTE_CONFIG={formsubmitTo:'contact@shorethingholidayandpermanentlights.com', to:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
+const QUOTE_CONFIG={formsubmitTo:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
 
 const svcOf=el=>el&&(el.dataset.service||el.closest('[data-service]')?.dataset.service);
 function setService(form,value){if(!value)return;const r=[...form.querySelectorAll('input[name="service"]')].find(i=>i.value===value);if(r)r.checked=true;}
@@ -162,7 +163,7 @@ $$('form.qform').forEach(form=>{
   ph.addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('delete'))return;const f=fmtPhone(ph.value);if(/\d/.test(ph.value)&&!/[a-z]/i.test(ph.value))ph.value=f;});
   ph.addEventListener('blur',()=>{if(ph.value.replace(/\D/g,'').length>=10)ph.value=fmtPhone(ph.value);});
   const showForm=()=>{done.hidden=true;form.hidden=false;form.elements.name.focus();};
-  form._reset=()=>{form.reset();delete form.dataset.sent;REQUIRED.forEach(n=>clearErr(form.elements[n]));done.hidden=true;form.hidden=false;};
+  form._reset=()=>{form.reset();delete form.dataset.sent;form.querySelector('.qfail')?.remove();btn.textContent='Get My Free Quote';REQUIRED.forEach(n=>clearErr(form.elements[n]));done.hidden=true;form.hidden=false;};
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(form.dataset.busy==='1')return;                       // no double submissions
@@ -181,11 +182,10 @@ $$('form.qform').forEach(form=>{
     const phoneOut=fmtPhone(phone);
     const service=form.querySelector('input[name="service"]:checked')?.value||'Not specified';
     const details={Service:service,Name:name,Phone:phoneOut,Email:email,'Property Address':address,'Property Type':form.querySelector('details[open]')?v('type'):'',Notes:v('notes'),Page:location.pathname.split('/').pop()||'home'};
-    const lines=Object.entries(details).filter(([k,x])=>x&&k!=='Page').map(([k,x])=>k+': '+x);
-    const message="Hi Shore Thing! I'd like a free quote.\n"+lines.join('\n');
+    form.querySelector('.qfail')?.remove();
     let sent=false;
     if(v('_honey')){sent=true;}  // spam bot filled the hidden field: pretend success, send nothing
-    else if(QUOTE_CONFIG.formsubmitTo){
+    else{
       form.dataset.busy='1';btn.disabled=true;btn.classList.add('is-sending');btn.textContent='Sending your request…';
       const payload=Object.assign({},details,{
         'Google Maps Link':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),
@@ -195,37 +195,37 @@ $$('form.qform').forEach(form=>{
         _captcha:'false'
       });
       Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
-      const ctrl='AbortController' in window?new AbortController():null;
-      const timer=setTimeout(()=>ctrl&&ctrl.abort(),15000);   // never leave visitors stuck on "Sending"
-      try{
-        const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:ctrl?ctrl.signal:undefined});
-        const j=await r.json();
-        sent=r.ok&&String(j.success)==='true';
-      }catch(_){sent=false;}
-      clearTimeout(timer);
+      const sendOnce=async()=>{
+        const ctrl='AbortController' in window?new AbortController():null;
+        const timer=setTimeout(()=>ctrl&&ctrl.abort(),15000);   // never leave visitors stuck on "Sending"
+        try{
+          const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:ctrl?ctrl.signal:undefined});
+          const j=await r.json();
+          return r.ok&&String(j.success)==='true';
+        }catch(_){return false;}
+        finally{clearTimeout(timer);}
+      };
+      sent=await sendOnce();
+      if(!sent){await new Promise(r=>setTimeout(r,1200));sent=await sendOnce();}   // one automatic retry
       delete form.dataset.busy;btn.disabled=false;btn.classList.remove('is-sending');btn.textContent='Get My Free Quote';
     }
-    if(sent)track(service);
-    const first=esc(name.split(' ')[0]);
-    if(sent){
-      form.dataset.sent='1';
-      done.innerHTML='<div class="qok" aria-hidden="true">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phoneOut)+'</b> with your free quote.</p>'+
-        '<p class="qnext">Want to speed things up? Text us a photo of the front of your home.</p><div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+'">Text a Photo</a><a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Now</a></div>'+
-        '<button type="button" class="linkbtn qagain">Submit another request</button>';
-    }else{
-      const sep=/iPhone|iPad|Mac/i.test(navigator.userAgent)?'&':'?';
-      done.innerHTML='<h3>Last step, '+first+': send it to us</h3><p>Tap below and your request is ready to go. Just hit send.</p><pre>'+esc(message)+'</pre>'+
-        '<div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+sep+'body='+encodeURIComponent(message)+'">Send as Text</a>'+
-        '<a class="btn btn-ghost" href="mailto:'+QUOTE_CONFIG.to+'?subject='+encodeURIComponent('Free quote request – '+name)+'&body='+encodeURIComponent(message)+'">Send by Email</a>'+
-        '<a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Instead</a></div>'+
-        '<button type="button" class="linkbtn qedit">← Edit my request</button>';
+    if(!sent){
+      // keep everything they typed; show a short message and let them try again
+      btn.insertAdjacentHTML('beforebegin','<div class="qfail" role="alert"><b>We couldn\'t send your request.</b> Please check your connection and tap <b>Get My Free Quote</b> again, or call <a href="tel:'+QUOTE_CONFIG.phone+'">(858) 255-4192</a>.</div>');
+      btn.textContent='Try Again';
+      return;
     }
+    track(service);
+    const first=esc(name.split(' ')[0]);
+    form.dataset.sent='1';
+    done.innerHTML='<div class="qok" aria-hidden="true">✓</div><h3>Thank you, '+first+'!</h3><p>Your request is in. We\'ll reach out at <b>'+esc(phoneOut)+'</b> with your free quote.</p>'+
+      '<p class="qnext">Want to speed things up? Text us a photo of the front of your home.</p><div class="cta-row"><a class="btn btn-gold" href="sms:'+QUOTE_CONFIG.phone+'">Text a Photo</a><a class="btn btn-ghost" href="tel:'+QUOTE_CONFIG.phone+'">Call Now</a></div>'+
+      '<button type="button" class="linkbtn qagain">Submit another request</button>';
     form.hidden=true;done.hidden=false;
     done.focus({preventScroll:true});
     const box=done.getBoundingClientRect();
     if(!form.closest('dialog')&&(box.top<70||box.top>innerHeight-120))done.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
-    done.querySelector('.qedit')?.addEventListener('click',showForm);
-    done.querySelector('.qagain')?.addEventListener('click',()=>{form._reset();form.elements.name.focus();});
+    done.querySelector('.qagain').addEventListener('click',()=>{form._reset();form.elements.name.focus();});
   });
 });
 })();

@@ -703,3 +703,6 @@ body.inner .svc-hero.no-img{margin-top:-86px}
 .tpath.no-img{background:radial-gradient(600px 420px at 80% 0%,rgba(169,155,255,.22),transparent 70%),linear-gradient(180deg,#171a2b 0%,#0e1019 100%);border:1px solid var(--line);border-top:3px solid var(--gov)}
 .tpath.no-img::after{display:none}
 @media (max-width:760px){.svc-hero.no-img{padding:150px 0 70px}}
+.qfail{padding:12px 14px;border:1px solid rgba(224,119,108,.5);background:rgba(224,119,108,.1);border-radius:var(--r);font-size:.86rem;line-height:1.5;color:#f3d3cf}
+.qfail b{color:#fff}
+.qfail a{color:var(--gold-2)}
