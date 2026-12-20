@@ -110,15 +110,14 @@ $$('.reel video').forEach(v=>v.addEventListener('play',()=>$$('.reel video').for
 
 // =====================================================================
 // QUOTE FORMS
-// Submissions are emailed by FormSubmit (https://formsubmit.co) to the
-// address in formsubmitTo. The FIRST submission triggers an "Activate Form"
-// email to that inbox: click it once to switch delivery on.
-// After activating, FormSubmit sends a random alias string; you may paste it
-// in place of the email below so the address isn't visible in this file.
+// Submissions are emailed by Web3Forms (https://web3forms.com) to the inbox
+// the access key below was created for. The key is meant to be public
+// (Web3Forms designs it to sit in page code). To change the receiving inbox,
+// create a new key at web3forms.com and paste it here.
 // If a send fails, the form retries once automatically, then shows
 // a short message with a Try Again button (nothing they typed is lost).
 // =====================================================================
-const QUOTE_CONFIG={formsubmitTo:'contact@shorethingholidayandpermanentlights.com', phone:'+18582554192'};
+const QUOTE_CONFIG={web3formsKey:'8f40c9cb-f411-42ae-b064-88a4cdc12d76', phone:'+18582554192'};
 
 const svcOf=el=>el&&(el.dataset.service||el.closest('[data-service]')?.dataset.service);
 function setService(form,value){if(!value)return;const r=[...form.querySelectorAll('input[name="service"]')].find(i=>i.value===value);if(r)r.checked=true;}
@@ -189,19 +188,19 @@ $$('form.qform').forEach(form=>{
       form.dataset.busy='1';btn.disabled=true;btn.classList.add('is-sending');btn.textContent='Sending your request…';
       const payload=Object.assign({},details,{
         'Google Maps Link':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),
-        _subject:'New quote request: '+service+' – '+name,
-        _replyto:email,
-        _template:'table',
-        _captcha:'false'
+        access_key:QUOTE_CONFIG.web3formsKey,
+        subject:'New quote request: '+service+' – '+name,
+        from_name:'Shore Thing Website',
+        replyto:email
       });
       Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
       const sendOnce=async()=>{
         const ctrl='AbortController' in window?new AbortController():null;
         const timer=setTimeout(()=>ctrl&&ctrl.abort(),15000);   // never leave visitors stuck on "Sending"
         try{
-          const r=await fetch('https://formsubmit.co/ajax/'+QUOTE_CONFIG.formsubmitTo,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:ctrl?ctrl.signal:undefined});
+          const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:ctrl?ctrl.signal:undefined});
           const j=await r.json();
-          return r.ok&&String(j.success)==='true';
+          return r.ok&&j.success===true;
         }catch(_){return false;}
         finally{clearTimeout(timer);}
       };
