@@ -1,0 +1,11 @@
+# Original full-size photos (web-ready copies live in img/)
+Shore Thing Lights Website Pictures/
+
+# Local preview/temp files
+_preview*.html
+_harness.html
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
